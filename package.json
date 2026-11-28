@@ -30,7 +30,6 @@
     "@shopify/ui-extensions": "^2025.11.0",
     "@shopify/ui-extensions-react": "^2025.7.3",
     "@supabase/supabase-js": "^2.117.2",
-    "@vercel/remix": "^2.16.7",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "isbot": "^4.4.0",

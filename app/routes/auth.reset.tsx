@@ -64,7 +64,7 @@ export default function AuthReset() {
                 <Banner title="Authentication Error" tone="critical">
                   <Text as="p">
                     {error === "callback_failed"
-                      ? "OAuth callback failed. This is likely due to cookie handling issues on Vercel."
+                      ? "OAuth callback failed. This is likely a cookie handling issue."
                       : `Error: ${error}`}
                   </Text>
                 </Banner>
@@ -85,7 +85,7 @@ export default function AuthReset() {
                 <br />
                 <Text as="p" tone="subdued">
                   <strong>Troubleshooting:</strong> The authentication callback
-                  failed, which is common on Vercel due to cookie handling
+                  failed, which is often a cookie handling
                   differences. Clearing sessions and restarting should resolve
                   this.
                 </Text>
