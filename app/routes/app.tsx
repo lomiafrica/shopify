@@ -6,8 +6,6 @@ import { AppProvider as PolarisAppProvider } from "@shopify/polaris";
 import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
 import polarisTranslations from "@shopify/polaris/locales/en.json";
 import { authenticate } from "../shopify.server";
-import { Analytics } from "@vercel/analytics/remix";
-
 export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -35,7 +33,6 @@ export default function App() {
         </ui-nav-menu>
         <Outlet />
       </AppProvider>
-      <Analytics />
     </PolarisAppProvider>
   );
 }
