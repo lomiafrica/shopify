@@ -85,9 +85,8 @@ export default function AuthReset() {
                 <br />
                 <Text as="p" tone="subdued">
                   <strong>Troubleshooting:</strong> The authentication callback
-                  failed, which is often a cookie handling
-                  differences. Clearing sessions and restarting should resolve
-                  this.
+                  failed, which is often a cookie handling differences. Clearing
+                  sessions and restarting should resolve this.
                 </Text>
               </>
             )}
