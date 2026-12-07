@@ -127,10 +127,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
       (tx: RawTransactionData) => ({
         transaction_id: tx.transaction_id,
         created_at: tx.created_at,
-        gross_amount: tx.gross_amount_xof || tx.gross_amount,
-        net_amount: tx.net_amount_xof || tx.net_amount,
-        fee_amount: tx.fee_amount_xof || tx.fee_amount,
-        currency_code: "XOF", // Always display in XOF
+        gross_amount: tx.gross_amount,
+        net_amount: tx.net_amount,
+        fee_amount: tx.fee_amount,
+        currency_code: tx.currency_code || "XOF",
         status: tx.status,
         transaction_type: tx.transaction_type,
         customer_name: tx.customer_name,
