@@ -5,17 +5,17 @@ import {
   DataTable,
   Filters,
   Button,
-  ButtonGroup,
   BlockStack,
   Box,
   ChoiceList,
-  Spinner,
+  InlineStack,
+  SkeletonBodyText,
   Text,
   Banner,
   Pagination,
 } from "@shopify/polaris";
-import { useState, useCallback, useEffect } from "react";
-import { useFetcher } from "@remix-run/react";
+import { useCallback, useEffect } from "react";
+import { useFetcher, useSearchParams } from "@remix-run/react";
 
 interface Transaction {
   transaction_id: string;
@@ -44,41 +44,68 @@ interface ErrorData {
 
 type FetcherData = TransactionsData | ErrorData;
 
+const PAGE_SIZE = 20;
+
 export default function TransactionsPage() {
-  const [selectedStatus, setSelectedStatus] = useState<string[]>([]);
-  const [queryValue, setQueryValue] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const queryValue = searchParams.get("search") ?? "";
+  const statusParam = searchParams.get("status") ?? "";
+  const selectedStatus = statusParam ? [statusParam] : [];
+  const currentPage = Math.max(
+    1,
+    parseInt(searchParams.get("page") || "1") || 1,
+  );
   const fetcher = useFetcher<FetcherData>();
 
+  const updateParams = useCallback(
+    (changes: Record<string, string | null>) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          for (const [key, value] of Object.entries(changes)) {
+            if (value) next.set(key, value);
+            else next.delete(key);
+          }
+          return next;
+        },
+        { replace: true, preventScrollReset: true },
+      );
+    },
+    [setSearchParams],
+  );
+
   const handleStatusChange = useCallback(
-    (value: string[]) => setSelectedStatus(value),
-    [],
+    (value: string[]) => updateParams({ status: value[0] ?? null, page: null }),
+    [updateParams],
   );
 
   const handleFiltersQueryChange = useCallback(
-    (value: string) => setQueryValue(value),
-    [],
+    (value: string) => updateParams({ search: value, page: null }),
+    [updateParams],
   );
 
-  const handleStatusRemove = useCallback(() => setSelectedStatus([]), []);
-  const handleQueryValueRemove = useCallback(() => setQueryValue(""), []);
-  const handleClearAll = useCallback(() => {
-    handleStatusRemove();
-    handleQueryValueRemove();
-  }, [handleStatusRemove, handleQueryValueRemove]);
+  const handleQueryValueRemove = useCallback(
+    () => updateParams({ search: null, page: null }),
+    [updateParams],
+  );
+  const handleClearAll = useCallback(
+    () => updateParams({ status: null, search: null, page: null }),
+    [updateParams],
+  );
 
   const handleRefresh = useCallback(() => {
     fetcher.load(
-      `/api/transactions?page=${currentPage}&pageSize=20&search=${encodeURIComponent(queryValue)}${selectedStatus.length > 0 ? `&status=${selectedStatus[0]}` : ""}`,
+      `/api/transactions?page=${currentPage}&pageSize=${PAGE_SIZE}&search=${encodeURIComponent(queryValue)}${statusParam ? `&status=${statusParam}` : ""}`,
     );
     // Note: `fetcher` is intentionally excluded from dependencies as it changes identity
     // on every render in Remix, which would cause an infinite loop with the useEffect below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, queryValue, selectedStatus]);
+  }, [currentPage, queryValue, statusParam]);
 
-  const handlePageChange = useCallback((page: number) => {
-    setCurrentPage(page);
-  }, []);
+  const handlePageChange = useCallback(
+    (page: number) => updateParams({ page: page > 1 ? String(page) : null }),
+    [updateParams],
+  );
 
   // Load data on mount and when filters change
   useEffect(() => {
@@ -112,89 +139,69 @@ export default function TransactionsPage() {
   const rows =
     fetcher.data && "transactions" in fetcher.data
       ? fetcher.data.transactions.map((tx: Transaction) => [
-          tx.transaction_id.substring(0, 8) + "...", // Shortened ID
+          tx.transaction_id.substring(0, 8),
           new Date(tx.created_at).toLocaleDateString(),
-          tx.customer_name || tx.customer_email || "Anonymous",
+          tx.customer_name || tx.customer_email || "No customer",
           `${tx.gross_amount.toLocaleString()} ${tx.currency_code}`,
           `${tx.net_amount.toLocaleString()} ${tx.currency_code}`,
           tx.status.charAt(0).toUpperCase() + tx.status.slice(1),
         ])
       : [];
 
-  // Show loading state
-  if (fetcher.state === "loading" && !fetcher.data) {
-    return (
-      <Page fullWidth>
-        <ui-title-bar title="Transactions" />
-        <Layout>
-          <Layout.Section>
-            <Card roundedAbove="sm">
-              <Box padding="400">
-                <BlockStack gap="400" inlineAlign="center">
-                  <Spinner size="large" />
-                  <Text variant="bodyMd" as="p">
-                    Loading transactions...
-                  </Text>
-                </BlockStack>
-              </Box>
-            </Card>
-          </Layout.Section>
-        </Layout>
-      </Page>
-    );
-  }
-
-  // Show error state
-  if (fetcher.data && "error" in fetcher.data) {
-    return (
-      <Page fullWidth>
-        <ui-title-bar title="Transactions" />
-        <Layout>
-          <Layout.Section>
-            <Banner tone="critical">
-              <Text variant="bodyMd" as="p">
-                {fetcher.data.error}
-              </Text>
-            </Banner>
-          </Layout.Section>
-        </Layout>
-      </Page>
-    );
-  }
+  const isLoading = fetcher.state === "loading";
+  const hasError = fetcher.data && "error" in fetcher.data;
+  const hasFilters = Boolean(queryValue) || selectedStatus.length > 0;
 
   return (
     <Page fullWidth>
       <ui-title-bar title="Transactions" />
       <Layout>
         <Layout.Section>
-          <Card roundedAbove="sm">
-            <BlockStack gap="500">
-              <Box padding="400">
-                <Filters
-                  queryValue={queryValue}
-                  filters={filters}
-                  onQueryChange={handleFiltersQueryChange}
-                  onQueryClear={handleQueryValueRemove}
-                  onClearAll={handleClearAll}
-                />
-              </Box>
+          {hasError ? (
+            <Banner tone="critical">
+              <Text variant="bodyMd" as="p">
+                {(fetcher.data as ErrorData).error}
+              </Text>
+            </Banner>
+          ) : (
+            <Card roundedAbove="sm">
+              <BlockStack gap="400">
+                <InlineStack
+                  align="space-between"
+                  blockAlign="center"
+                  gap="300"
+                >
+                  <div style={{ flex: 1 }}>
+                    <Filters
+                      queryValue={queryValue}
+                      filters={filters}
+                      onQueryChange={handleFiltersQueryChange}
+                      onQueryClear={handleQueryValueRemove}
+                      onClearAll={handleClearAll}
+                    />
+                  </div>
+                  <Button onClick={handleRefresh} loading={isLoading}>
+                    Refresh
+                  </Button>
+                </InlineStack>
 
-              {rows.length === 0 ? (
-                <Box padding="400">
-                  <BlockStack gap="400" inlineAlign="center">
-                    <Text variant="bodyMd" as="p">
-                      No transactions found
-                    </Text>
-                    {queryValue || selectedStatus.length > 0 ? (
-                      <Button onClick={handleClearAll} variant="plain">
-                        Clear filters
-                      </Button>
-                    ) : null}
-                  </BlockStack>
-                </Box>
-              ) : (
-                <>
-                  <Box padding="400">
+                {!fetcher.data ? (
+                  <SkeletonBodyText lines={8} />
+                ) : rows.length === 0 ? (
+                  <Box paddingBlock="400">
+                    <BlockStack gap="300" inlineAlign="center">
+                      <Text variant="bodyMd" as="p" tone="subdued">
+                        {hasFilters
+                          ? "No transactions match these filters"
+                          : "No transactions yet"}
+                      </Text>
+                      {hasFilters ? (
+                        <Button onClick={handleClearAll}>Clear filters</Button>
+                      ) : null}
+                    </BlockStack>
+                  </Box>
+                ) : (
+                  <>
                     <DataTable
                       columnContentTypes={[
                         "text",
@@ -214,39 +221,26 @@ export default function TransactionsPage() {
                       ]}
                       rows={rows}
                     />
-                  </Box>
 
-                  {fetcher.data &&
-                    "totalCount" in fetcher.data &&
-                    fetcher.data.totalCount &&
-                    fetcher.data.totalCount > 20 && (
-                      <Box padding="400">
-                        <Pagination
-                          hasPrevious={currentPage > 1}
-                          hasNext={fetcher.data.hasMore}
-                          onPrevious={() => handlePageChange(currentPage - 1)}
-                          onNext={() => handlePageChange(currentPage + 1)}
-                          label={`Page ${currentPage}`}
-                        />
-                      </Box>
-                    )}
-                </>
-              )}
-
-              <Box padding="400">
-                <ButtonGroup>
-                  <Button disabled>Export</Button>
-                  <Button
-                    variant="primary"
-                    onClick={handleRefresh}
-                    loading={fetcher.state === "loading"}
-                  >
-                    Refresh
-                  </Button>
-                </ButtonGroup>
-              </Box>
-            </BlockStack>
-          </Card>
+                    {fetcher.data &&
+                      "totalCount" in fetcher.data &&
+                      fetcher.data.totalCount &&
+                      fetcher.data.totalCount > PAGE_SIZE && (
+                        <InlineStack align="center">
+                          <Pagination
+                            hasPrevious={currentPage > 1}
+                            hasNext={fetcher.data.hasMore}
+                            onPrevious={() => handlePageChange(currentPage - 1)}
+                            onNext={() => handlePageChange(currentPage + 1)}
+                            label={`Page ${currentPage}`}
+                          />
+                        </InlineStack>
+                      )}
+                  </>
+                )}
+              </BlockStack>
+            </Card>
+          )}
         </Layout.Section>
       </Layout>
     </Page>

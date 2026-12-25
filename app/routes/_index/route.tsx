@@ -40,9 +40,6 @@ export default function App() {
           <h1 className={styles.heading}>
             <img src="/lomi_d.webp" alt="lomi." className={styles.logoImage} />
           </h1>
-          <p className={styles.text}>
-            Helping African entrepreneurs sell online
-          </p>
           {showForm && (
             <Card>
               <Form method="post" action="/auth/login">
@@ -54,7 +51,7 @@ export default function App() {
                     type="text"
                     name="shop"
                     label="Shop domain"
-                    helpText="e.g: my-shop-domain.myshopify.com"
+                    placeholder="my-shop-domain.myshopify.com"
                     value={shop}
                     onChange={setShop}
                     autoComplete="on"
@@ -64,24 +61,6 @@ export default function App() {
               </Form>
             </Card>
           )}
-          <ul className={styles.list}>
-            <li>
-              <strong>Seamless integration</strong>Effortlessly connect lomi. to
-              your Shopify store in minutes. Start accepting payments quickly
-              with our user-friendly setup, no complex coding required.
-            </li>
-            <li>
-              <strong>Reach more customers</strong>Enable your customers to pay
-              using popular local payment methods. Expand your market across
-              Africa by offering familiar and trusted payment options.
-            </li>
-            <li>
-              <strong>Secure and reliable</strong>Process transactions with
-              confidence. lomi. ensures top-tier security for every one of your
-              payment and provides reliable, instant payouts to your bank
-              account.
-            </li>
-          </ul>
         </div>
       </div>
     </PolarisAppProvider>

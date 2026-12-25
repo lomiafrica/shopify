@@ -81,7 +81,7 @@ export default function OrderCompletePage() {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Payment successful — lomi.</title>
+        <title>Payment successful</title>
         <style>{`
           * { box-sizing: border-box; }
           body {
@@ -125,18 +125,16 @@ export default function OrderCompletePage() {
           <h1>Payment successful</h1>
           {displayOrder ? (
             <p>
-              Thank you! Your order{" "}
-              <span className="order-ref">{displayOrder}</span> is confirmed.
+              Your order <span className="order-ref">{displayOrder}</span> is
+              confirmed.
             </p>
           ) : data.completed === false ? (
             <p className="pending">
-              Payment received. Your order is being confirmed — you can return
-              to the store shortly.
+              Payment received. Your order is being confirmed.
             </p>
           ) : (
-            <p>Thank you! Your payment was successful.</p>
+            <p>Your payment was successful.</p>
           )}
-          <p>Powered by lomi.</p>
           <a className="button" href={storeUrl}>
             Return to store
           </a>

@@ -22,15 +22,15 @@ export function formatMerchantFacingApiError(
 
   switch (httpCode) {
     case 401:
-      return `Invalid secret API key for ${modeLabel} mode. Copy the key from Dashboard → Developers → API keys and ensure the key matches your environment.${ref}`;
+      return `Invalid secret key for ${modeLabel} mode. Copy the key from the lomi. dashboard and make sure it matches ${modeLabel} mode.${ref}`;
     case 403:
       return `This API key cannot perform this action. Check key permissions in the lomi. dashboard.${ref}`;
     case 404:
-      return `lomi. could not find this resource. Confirm test/live mode matches the keys in your dashboard.${ref}`;
+      return `lomi. could not find this resource. Check that the secret key matches test or live mode.${ref}`;
     case 422:
       return `Payment could not be created: ${detail}.${ref}`;
     default:
-      return `lomi. returned an error (${httpCode}): ${detail}.${ref} See docs.lomi.africa/build/ecommerce-extensions/shopify.`;
+      return `lomi. returned an error (${httpCode}): ${detail}.${ref}`;
   }
 }
 
@@ -43,47 +43,22 @@ export type SetupHealthCheck = {
 export async function fetchSetupHealthChecks(
   apiKey: string | null | undefined,
   webhookSecret: string | null | undefined,
-  webhookUrl: string,
-  isHttps: boolean,
 ): Promise<SetupHealthCheck[]> {
   const testMode = apiKey ? isTestLomiApiKey(apiKey) : true;
   const checks: SetupHealthCheck[] = [
     {
-      label: "API secret key",
+      label: "Secret key",
       status: apiKey ? "ok" : "error",
       message: apiKey
         ? "Configured"
-        : "Missing — paste your test or live secret key below.",
+        : "Missing. Paste your test or live secret key below.",
     },
     {
-      label: "Webhook signing secret",
+      label: "Webhook secret",
       status: webhookSecret ? "ok" : "warning",
       message: webhookSecret
         ? "Configured"
-        : "Recommended — required to verify PAYMENT_SUCCEEDED and REFUND_COMPLETED.",
-    },
-    {
-      label: "HTTPS",
-      status: isHttps ? "ok" : "warning",
-      message: isHttps
-        ? "Enabled"
-        : "Not detected on the app host — use HTTPS in production.",
-    },
-    {
-      label: "Test mode",
-      status: testMode ? "warning" : "ok",
-      message: testMode ? "Sandbox API (test key)" : "Live API (live key)",
-    },
-    {
-      label: "Webhook URL",
-      status: "info",
-      message: "Copy into Dashboard → Webhooks: " + webhookUrl,
-    },
-    {
-      label: "Webhook events",
-      status: "info",
-      message:
-        "Enable PAYMENT_SUCCEEDED and REFUND_COMPLETED in the lomi. dashboard.",
+        : "Missing. Add it so payment and refund updates reach Shopify.",
     },
   ];
 
@@ -111,7 +86,7 @@ export async function fetchSetupHealthChecks(
       const detail =
         (body && (body.message || body.error?.message)) || "Request failed";
       checks.push({
-        label: "API connection",
+        label: "Connection",
         status: "error",
         message: formatMerchantFacingApiError(
           response.status,
@@ -124,16 +99,16 @@ export async function fetchSetupHealthChecks(
     }
 
     checks.push({
-      label: "API connection",
+      label: "Connection",
       status: "ok",
-      message: "GET /me succeeded",
+      message: "Connected",
     });
   } catch {
     checks.push({
-      label: "API connection",
+      label: "Connection",
       status: "error",
       message:
-        "Could not reach lomi. API. Check your network and API key, then try again.",
+        "Could not reach lomi. Check your network and secret key, then try again.",
     });
   }
 

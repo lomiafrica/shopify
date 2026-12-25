@@ -66,7 +66,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         <input type="hidden" name="shop" value="${shop || ""}" />
         <input type="hidden" name="host" value="${host || ""}" />
         <button type="submit" style="background: #006FBB; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-family: inherit;">
-          Continue to Authentication
+          Continue to authentication
         </button>
       </form>
     </div>

@@ -105,16 +105,11 @@ export default function InstallPage() {
             cursor: pointer;
           }
           .error { color: #b42318; font-size: 0.875rem; margin-bottom: 12px; }
-          .hint { font-size: 0.875rem; color: #666; margin-bottom: 16px; }
         `}</style>
       </head>
       <body>
         <div className="card">
           <h1>Install lomi. on Shopify</h1>
-          <p>
-            Enter your store domain to authorize the lomi. app. After install,
-            open Settings in the app to connect your lomi. API keys.
-          </p>
           {error ? (
             <p className="error">
               Please enter a valid Shopify domain (e.g. my-store.myshopify.com).
@@ -130,9 +125,6 @@ export default function InstallPage() {
               autoComplete="off"
               required
             />
-            <p className="hint">
-              You can also use just the store handle (e.g. my-store).
-            </p>
             <button type="submit">Continue to Shopify</button>
           </Form>
         </div>

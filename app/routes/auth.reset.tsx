@@ -56,45 +56,25 @@ export default function AuthReset() {
 
   return (
     <AppProvider i18n={polarisTranslations}>
-      <Page title="Reset Authentication">
+      <Page title="Reset authentication">
         <Card>
           <div style={{ padding: "20px" }}>
             {error && (
               <div style={{ marginBottom: "20px" }}>
-                <Banner title="Authentication Error" tone="critical">
+                <Banner title="Authentication failed" tone="critical">
                   <Text as="p">
                     {error === "callback_failed"
-                      ? "OAuth callback failed. This is likely a cookie handling issue."
+                      ? "The sign-in callback failed."
                       : `Error: ${error}`}
                   </Text>
                 </Banner>
               </div>
             )}
-
-            <Text variant="headingMd" as="h2">
-              Reset App Authentication
-            </Text>
-            <br />
-            <Text as="p">
-              This will clear all stored sessions and restart the OAuth flow.
-              Use this if you&apos;re experiencing authentication issues.
-            </Text>
-
-            {error === "callback_failed" && (
-              <>
-                <br />
-                <Text as="p" tone="subdued">
-                  <strong>Troubleshooting:</strong> The authentication callback
-                  failed, which is often a cookie handling differences. Clearing
-                  sessions and restarting should resolve this.
-                </Text>
-              </>
-            )}
-
-            <br />
             <Form method="post">
               <input type="hidden" name="shop" value={shop} />
-              <Button submit>Clear Sessions & Restart OAuth</Button>
+              <Button submit variant="primary">
+                Reset authentication
+              </Button>
             </Form>
           </div>
         </Card>
