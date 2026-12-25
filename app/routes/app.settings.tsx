@@ -13,6 +13,7 @@ import {
   Checkbox,
   Divider,
   Select,
+  Badge,
 } from "@shopify/polaris";
 import { useState, useCallback } from "react";
 import { useFetcher, useLoaderData } from "@remix-run/react";
@@ -41,12 +42,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     );
 
     const shopSettings = settings && settings.length > 0 ? settings[0] : null;
-    const requestUrl = new URL(request.url);
     const setupHealth = await fetchSetupHealthChecks(
       shopSettings?.api_key,
       shopSettings?.webhook_secret,
-      webhookUrl,
-      requestUrl.protocol === "https:",
     );
 
     return json({
@@ -116,11 +114,11 @@ export default function SettingsPage() {
 
   const shippingModeOptions = [
     {
-      label: "Subtotal only (no shipping on cart pay)",
+      label: "Subtotal only",
       value: "subtotal_only",
     },
     {
-      label: "Subtotal + flat shipping fee",
+      label: "Subtotal plus flat shipping fee",
       value: "subtotal_plus_flat_fee",
     },
   ];
@@ -133,6 +131,11 @@ export default function SettingsPage() {
   const error =
     fetcherResponse?.success === false ? fetcherResponse.message : null;
   const isConfigured = loaderData.isConfigured || showSuccess;
+
+  // Only surface checks that need the merchant's attention.
+  const setupIssues = loaderData.setupHealth.filter(
+    (check) => check.status === "warning" || check.status === "error",
+  );
 
   const handleSubmit = useCallback(() => {
     if (!apiKey.trim()) {
@@ -176,308 +179,158 @@ export default function SettingsPage() {
       <ui-title-bar title="Settings" />
       <Layout>
         <Layout.Section>
-          <BlockStack gap="500">
-            <Banner title="Cart payment integration" tone="info">
-              <p>
-                This app lets customers pay from the cart with lomi. (mobile
-                money, cards, and more). It is distributed as a custom install
-                app — not a native Shopify payment method in checkout.
-              </p>
-            </Banner>
-
+          <BlockStack gap="400">
             {showSuccess && (
-              <Banner title="Connected to lomi." tone="success">
-                <p>
-                  Your store is now connected. Add the &ldquo;Pay with
-                  lomi.&rdquo; block to your cart page in the theme editor.
-                </p>
-              </Banner>
+              <Banner title="Connected to lomi." tone="success" />
             )}
 
             {error && (
-              <Banner title="Error" tone="critical">
+              <Banner title="Could not save settings" tone="critical">
                 <p>{error}</p>
               </Banner>
             )}
 
-            {isConfigured && !showSuccess && (
-              <Banner title="Connected" tone="success">
-                <p>
-                  Your store is connected to lomi. with key:{" "}
-                  {loaderData.maskedKey}
-                  {loaderData.isTestMode
-                    ? " (test mode — sandbox API)"
-                    : " (live mode)"}
-                </p>
-              </Banner>
-            )}
-
-            {loaderData.setupHealth.length > 0 && (
+            {setupIssues.length > 0 && (
               <Card roundedAbove="sm">
-                <Box padding="400">
-                  <BlockStack gap="300">
-                    <Text variant="headingMd" as="h2">
-                      Setup health
-                    </Text>
-                    <BlockStack gap="200">
-                      {loaderData.setupHealth.map((check) => (
-                        <InlineStack
-                          key={check.label}
-                          align="space-between"
-                          blockAlign="start"
-                          wrap={false}
-                        >
+                <BlockStack gap="300">
+                  <Text variant="headingMd" as="h2">
+                    Setup issues
+                  </Text>
+                  <BlockStack gap="200">
+                    {setupIssues.map((check) => (
+                      <InlineStack
+                        key={check.label}
+                        gap="300"
+                        blockAlign="start"
+                        wrap={false}
+                      >
+                        <Box minWidth="160px">
                           <Text as="span" fontWeight="semibold">
                             {check.label}
                           </Text>
-                          <Text as="span" tone="subdued">
-                            {check.message}
-                          </Text>
-                        </InlineStack>
-                      ))}
-                    </BlockStack>
-                    <Text as="p" tone="subdued">
-                      Test and live keys use different webhook secrets. Paste
-                      the matching pair from Dashboard → Developers when
-                      switching modes.
-                    </Text>
+                        </Box>
+                        <Text as="span" tone="subdued">
+                          {check.message}
+                        </Text>
+                      </InlineStack>
+                    ))}
                   </BlockStack>
-                </Box>
+                </BlockStack>
               </Card>
             )}
 
             <Card roundedAbove="sm">
-              <Box padding="400">
-                <BlockStack gap="200">
+              <BlockStack gap="400">
+                <InlineStack gap="200" blockAlign="center">
                   <Text variant="headingMd" as="h2">
-                    {isConfigured ? "Update access tokens" : "Connect to lomi."}
+                    {isConfigured ? "lomi. connection" : "Connect to lomi."}
                   </Text>
-                  <Text as="p" tone="subdued">
-                    Configure your access tokens to enable payments.
+                  {isConfigured && loaderData.isTestMode && (
+                    <Badge tone="attention">Test mode</Badge>
+                  )}
+                </InlineStack>
+                <FormLayout>
+                  <TextField
+                    label="Secret key"
+                    value={apiKey}
+                    onChange={setApiKey}
+                    type="password"
+                    autoComplete="off"
+                    placeholder="lomi_sk_..."
+                    requiredIndicator
+                  />
+
+                  <Divider />
+
+                  <Text variant="headingSm" as="h3">
+                    Webhook
                   </Text>
-                  <Box paddingBlockStart="200">
-                    <FormLayout>
-                      <TextField
-                        label="Secret key"
-                        value={apiKey}
-                        onChange={setApiKey}
-                        type="password"
-                        autoComplete="off"
-                        placeholder="lomi_sk_..."
-                        helpText={
-                          loaderData.maskedKey ? (
-                            <span>
-                              Your current api key is shown above. To update it,
-                              replace the masked values with a new key. Use a
-                              test key (`lomi_sk_test_…`) for sandbox or a live
-                              key for production.
-                            </span>
-                          ) : (
-                            <span>
-                              You can create a new API key in the{" "}
-                              <a
-                                href="https://dashboard.lomi.africa/#/settings/developers?tab=access-tokens"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={{ textDecoration: "underline" }}
-                              >
-                                dashboard
-                              </a>
-                              .
-                            </span>
-                          )
-                        }
-                        requiredIndicator
-                      />
 
-                      <Box paddingBlockStart="200">
-                        <Text variant="headingSm" as="h3">
-                          Webhook configuration
-                        </Text>
-                        <Text as="p" tone="subdued">
-                          Required to sync payment status to Shopify orders.
-                        </Text>
-                      </Box>
-
-                      <TextField
-                        label="Your Webhook URL"
-                        value={loaderData.webhookUrl}
-                        autoComplete="off"
-                        readOnly
-                        helpText="Create a new webhook with this endpoint in your lomi. merchant dashboard."
-                        connectedRight={
-                          <Button
-                            onClick={handleCopyUrl}
-                            accessibilityLabel="Copy Webhook URL"
-                            size="large"
-                          >
-                            {copied ? "Copied!" : "Copy"}
-                          </Button>
-                        }
-                      />
-
-                      <TextField
-                        label="Webhook Secret"
-                        value={webhookSecret}
-                        onChange={setWebhookSecret}
-                        type="password"
-                        autoComplete="off"
-                        placeholder={
-                          loaderData.maskedWebhookSecret || "whsec_..."
-                        }
-                        helpText={
-                          loaderData.maskedWebhookSecret
-                            ? "Secret is configured. Enter a new one to update."
-                            : "Paste the secret you receive after creating the webhook."
-                        }
-                      />
-
-                      <Box paddingBlockStart="300">
-                        <Divider />
-                      </Box>
-
-                      <Box paddingBlockStart="200">
-                        <Text variant="headingSm" as="h3">
-                          Checkout options
-                        </Text>
-                        <Text as="p" tone="subdued">
-                          Customize the lomi. checkout experience for your
-                          customers.
-                        </Text>
-                      </Box>
-
-                      <Checkbox
-                        label="Enable lomi. discount codes"
-                        checked={allowCouponCode}
-                        onChange={setAllowCouponCode}
-                        helpText="Allow customers to apply lomi. discount codes at checkout."
-                      />
-
-                      <Checkbox
-                        label="Require billing address"
-                        checked={requireBillingAddress}
-                        onChange={setRequireBillingAddress}
-                        helpText="Require customers to enter their billing address during checkout."
-                      />
-
-                      <Select
-                        label="Shipping amount on cart pay"
-                        options={shippingModeOptions}
-                        onChange={setShippingMode}
-                        value={shippingMode}
-                        helpText="Cart bypass cannot read Shopify checkout shipping rates. Choose how much to charge before redirecting to lomi."
-                      />
-
-                      {shippingMode === "subtotal_plus_flat_fee" ? (
-                        <TextField
-                          label="Flat shipping fee"
-                          type="number"
-                          value={flatShippingFee}
-                          onChange={setFlatShippingFee}
-                          autoComplete="off"
-                          helpText="Added to the cart subtotal on the Shopify draft order (shop currency)."
-                        />
-                      ) : null}
-
-                      <Box paddingBlockStart="400">
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "flex-end",
-                          }}
-                        >
-                          <Button
-                            onClick={handleSubmit}
-                            loading={isSubmitting}
-                            variant="primary"
-                          >
-                            {isConfigured
-                              ? "Update connection"
-                              : "Connect to lomi."}
-                          </Button>
-                        </div>
-                      </Box>
-                    </FormLayout>
-                  </Box>
-                </BlockStack>
-              </Box>
-            </Card>
-          </BlockStack>
-        </Layout.Section>
-
-        <Layout.Section variant="oneThird">
-          <BlockStack gap="500">
-            <Card roundedAbove="sm">
-              <BlockStack gap="200">
-                <Box padding="400">
-                  <Text variant="headingMd" as="h2">
-                    Need some assistance?
-                  </Text>
-                  <Box paddingBlockStart="200">
-                    <Text as="p" variant="bodyMd">
-                      Visit our docs to learn how to get started with lomi. on
-                      Shopify.
-                    </Text>
-                  </Box>
-                  <Box paddingBlockStart="200">
-                    <div
-                      style={{ display: "flex", justifyContent: "flex-end" }}
-                    >
+                  <TextField
+                    label="Webhook URL"
+                    value={loaderData.webhookUrl}
+                    autoComplete="off"
+                    readOnly
+                    connectedRight={
                       <Button
-                        url="https://docs.lomi.africa/build/ecommerce-extensions/shopify"
-                        external
-                        variant="plain"
+                        onClick={handleCopyUrl}
+                        accessibilityLabel="Copy webhook URL"
+                        size="large"
                       >
-                        Documentation
+                        {copied ? "Copied" : "Copy"}
                       </Button>
-                    </div>
-                  </Box>
-                </Box>
+                    }
+                  />
+
+                  <TextField
+                    label="Webhook secret"
+                    value={webhookSecret}
+                    onChange={setWebhookSecret}
+                    type="password"
+                    autoComplete="off"
+                    placeholder={loaderData.maskedWebhookSecret || "whsec_..."}
+                  />
+
+                  <Divider />
+
+                  <Text variant="headingSm" as="h3">
+                    Checkout options
+                  </Text>
+
+                  <Checkbox
+                    label="Allow lomi. discount codes"
+                    checked={allowCouponCode}
+                    onChange={setAllowCouponCode}
+                  />
+
+                  <Checkbox
+                    label="Require billing address"
+                    checked={requireBillingAddress}
+                    onChange={setRequireBillingAddress}
+                  />
+
+                  <Select
+                    label="Shipping"
+                    options={shippingModeOptions}
+                    onChange={setShippingMode}
+                    value={shippingMode}
+                  />
+
+                  {shippingMode === "subtotal_plus_flat_fee" ? (
+                    <TextField
+                      label="Flat shipping fee"
+                      type="number"
+                      value={flatShippingFee}
+                      onChange={setFlatShippingFee}
+                      autoComplete="off"
+                    />
+                  ) : null}
+
+                  <InlineStack align="end">
+                    <Button
+                      onClick={handleSubmit}
+                      loading={isSubmitting}
+                      variant="primary"
+                    >
+                      {isConfigured ? "Save settings" : "Connect to lomi."}
+                    </Button>
+                  </InlineStack>
+                </FormLayout>
               </BlockStack>
             </Card>
 
             {isConfigured && (
               <Card roundedAbove="sm">
                 <BlockStack gap="200">
-                  <Box padding="400">
-                    <Text variant="headingMd" as="h2">
-                      Next Steps
-                    </Text>
-                    <Box paddingBlockStart="200">
-                      <BlockStack gap="200">
-                        <InlineStack gap="200" blockAlign="start">
-                          <Text as="span" fontWeight="bold">
-                            1.
-                          </Text>
-                          <Text as="span">
-                            Online Store → Themes → Customize
-                          </Text>
-                        </InlineStack>
-                        <InlineStack gap="200" blockAlign="start">
-                          <Text as="span" fontWeight="bold">
-                            2.
-                          </Text>
-                          <Text as="span">Open the Cart template</Text>
-                        </InlineStack>
-                        <InlineStack gap="200" blockAlign="start">
-                          <Text as="span" fontWeight="bold">
-                            3.
-                          </Text>
-                          <Text as="span">
-                            Add the &ldquo;Pay with lomi.&rdquo; app block
-                          </Text>
-                        </InlineStack>
-                        <InlineStack gap="200" blockAlign="start">
-                          <Text as="span" fontWeight="bold">
-                            4.
-                          </Text>
-                          <Text as="span">
-                            Save, add items to cart, and test payment
-                          </Text>
-                        </InlineStack>
-                      </BlockStack>
-                    </Box>
-                  </Box>
+                  <Text variant="headingMd" as="h2">
+                    Add the payment button to your cart
+                  </Text>
+                  <Text as="p">1. Go to Online Store, Themes, Customize.</Text>
+                  <Text as="p">2. Open the Cart template.</Text>
+                  <Text as="p">
+                    3. Add the &ldquo;Pay with lomi.&rdquo; app block.
+                  </Text>
+                  <Text as="p">4. Save and test a payment from the cart.</Text>
                 </BlockStack>
               </Card>
             )}

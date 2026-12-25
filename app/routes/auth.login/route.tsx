@@ -52,7 +52,7 @@ export default function Auth() {
                 type="text"
                 name="shop"
                 label="Shop domain"
-                helpText="example.myshopify.com"
+                placeholder="example.myshopify.com"
                 value={shop}
                 onChange={setShop}
                 autoComplete="on"
